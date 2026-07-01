@@ -1,0 +1,20 @@
+{
+  "name": "mediproof-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "wallet": "node src/wallet-cli.js"
+  },
+  "dependencies": {
+    "bitcoinjs-lib": "^7.0.1",
+    "cors": "^2.8.5",
+    "dotenv": "^17.4.2",
+    "ecpair": "^3.0.1",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "tiny-secp256k1": "^2.2.4"
+  }
+}
