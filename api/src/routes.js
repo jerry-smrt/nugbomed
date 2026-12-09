@@ -39,6 +39,13 @@ import {
 const router = Router();
 const NPI_RE = /^\d{10}$/;
 
+// L'ancrage Bitcoin n'est possible que si un portefeuille testnet4 est configuré.
+// Sans BTC_WIF, la démo reste pleinement utilisable (signature, hash, rôles),
+// seuls les ancrages sont désactivés.
+function anchoringEnabled() {
+  return Boolean(process.env.BTC_WIF);
+}
+
 function genAccreditationCode() {
   const n = Math.floor(Math.random() * 9000) + 1000;
   return `MED-2026-${n}`;
@@ -187,16 +194,19 @@ router.post("/records", requireRole("medecin"), async (req, res) => {
   addRecord(record);
   let anchorResult = null;
   let anchorError = null;
-  try {
-    anchorResult = await anchorSingleRecord(record);
-    record.anchorId = anchorResult.anchorId;
-  } catch (e) {
-    anchorError = e.message;
+  if (anchoringEnabled()) {
+    try {
+      anchorResult = await anchorSingleRecord(record);
+      record.anchorId = anchorResult.anchorId;
+    } catch (e) {
+      anchorError = e.message;
+    }
   }
   addAuditEntry({ action: "Création de dossier médical", cible: `${citizen.nom} — NPI ${npi}`, date: new Date().toLocaleString("fr-FR") });
   res.status(201).json({
     ...record,
     anchored: Boolean(anchorResult),
+    anchoringEnabled: anchoringEnabled(),
     anchorId: anchorResult?.anchorId || null,
     txid: anchorResult?.txid || null,
     explorerUrl: anchorResult?.explorerUrl || null,
@@ -257,6 +267,9 @@ router.get("/records/:hash/verify", requireRole("medecin", "citoyen"), async (re
 // ---------------------------------------------------------------------------
 
 router.get("/anchor/wallet", requireRole("autorite"), async (_req, res) => {
+  if (!anchoringEnabled()) {
+    return res.json({ disabled: true, address: null, balance: 0, utxoCount: 0, faucetUrl: FAUCET_URL });
+  }
   try {
     const address = getAddress();
     const utxos = await getUtxos(address);
@@ -272,6 +285,9 @@ router.get("/anchor/summary", requireRole("autorite"), (_req, res) => {
 });
 
 router.post("/anchor/run", requireRole("autorite"), async (_req, res) => {
+  if (!anchoringEnabled()) {
+    return res.status(400).json({ error: "Ancrage Bitcoin désactivé sur cette démo (BTC_WIF non configuré)." });
+  }
   const pending = getUnanchoredRecords();
   if (pending.length === 0) return res.status(400).json({ error: "Aucun dossier en attente d'ancrage." });
 

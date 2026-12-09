@@ -843,6 +843,11 @@ function MedecinDashboard({ session, onLogout }) {
                 <div className="mb-3 flex items-center gap-2 font-semibold text-emerald-800">
                   <CheckCircle2 size={18} /> {receipt.anchored ? "Dossier signé et ancré automatiquement" : "Dossier signé et enregistré"}
                 </div>
+                {receipt.anchoringEnabled === false && (
+                  <p className="mb-3 text-sm text-slate-600">
+                    Ancrage Bitcoin désactivé sur cette démo — le dossier est signé et conservé localement.
+                  </p>
+                )}
                 {receipt.anchorError && (
                   <p className="mb-3 text-sm text-amber-700">Ancrage Bitcoin indisponible au moment de la validation : {receipt.anchorError}</p>
                 )}
@@ -963,6 +968,7 @@ function AutoriteDashboard({ session, onLogout }) {
   const [granting, setGranting] = useState(false);
   const [wallet, setWallet] = useState(null);
   const [walletError, setWalletError] = useState("");
+  const [anchorDisabled, setAnchorDisabled] = useState(false);
   const [anchorSummary, setAnchorSummary] = useState({ pendingCount: 0, anchors: [] });
   const [anchoring, setAnchoring] = useState(false);
   const [anchorError, setAnchorError] = useState("");
@@ -977,9 +983,12 @@ function AutoriteDashboard({ session, onLogout }) {
   async function refreshAnchorInfo() {
     setWalletError("");
     try {
-      setWallet(await apiFetch("/anchor/wallet", { token }));
+      const info = await apiFetch("/anchor/wallet", { token });
+      setWallet(info);
+      setAnchorDisabled(Boolean(info.disabled));
     } catch (e) {
       setWallet(null);
+      setAnchorDisabled(false);
       setWalletError(e.message);
     }
     setAnchorSummary(await apiFetch("/anchor/summary", { token }));
@@ -1084,16 +1093,26 @@ function AutoriteDashboard({ session, onLogout }) {
             <Fingerprint size={18} /> Ancrage Bitcoin testnet4
           </h2>
 
-          {walletError && (
-            <div className="mb-4 rounded-[24px] border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-              <p className="mb-1 font-semibold">Portefeuille inaccessible : {walletError}</p>
-              <p className="text-xs text-rose-600">
-                Vérifiez que <code className="font-mono">BTC_WIF</code> et <code className="font-mono">MAESTRO_API_KEY</code> sont renseignés dans <code className="font-mono">api/.env</code>, et que le serveur a accès à internet.
+          {anchorDisabled && (
+            <div className="mb-4 rounded-[24px] border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+              <p className="mb-1 font-semibold text-slate-800">Ancrage Bitcoin désactivé sur cette démo</p>
+              <p className="text-xs">
+                Les dossiers restent signés, hachés et vérifiables localement, mais ne sont pas inscrits sur la blockchain.
+                Pour activer l'ancrage, configurez <code className="font-mono">BTC_WIF</code> sur le serveur.
               </p>
             </div>
           )}
 
-          {wallet && (
+          {walletError && (
+            <div className="mb-4 rounded-[24px] border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+              <p className="mb-1 font-semibold">Portefeuille inaccessible : {walletError}</p>
+              <p className="text-xs text-rose-600">
+                Vérifiez que <code className="font-mono">BTC_WIF</code> et <code className="font-mono">ESPLORA_BASE</code> (ou <code className="font-mono">MAESTRO_API_KEY</code>) sont renseignés côté serveur, et que celui-ci a accès à internet.
+              </p>
+            </div>
+          )}
+
+          {wallet && !anchorDisabled && (
             <div className="mb-4 rounded-[24px] border border-slate-200 bg-slate-50 p-4">
               <p className="mb-1 text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">Adresse du portefeuille (testnet4)</p>
               <p className="mb-3 break-all font-mono text-sm text-slate-700">{wallet.address}</p>
@@ -1114,9 +1133,13 @@ function AutoriteDashboard({ session, onLogout }) {
             <p className="text-sm text-slate-600">
               <span className="font-mono text-slate-900">{anchorSummary.pendingCount}</span> dossier(s) en attente d'ancrage.
             </p>
-            <PrimaryButton onClick={handleAnchorRun} disabled={anchoring || anchorSummary.pendingCount === 0}>
-              {anchoring ? "Diffusion en cours…" : "Ancrer les dossiers en attente"}
-            </PrimaryButton>
+            {anchorDisabled ? (
+              <span className="text-xs font-medium text-slate-500">Ancrage désactivé</span>
+            ) : (
+              <PrimaryButton onClick={handleAnchorRun} disabled={anchoring || anchorSummary.pendingCount === 0}>
+                {anchoring ? "Diffusion en cours…" : "Ancrer les dossiers en attente"}
+              </PrimaryButton>
+            )}
           </div>
 
           {anchorError && <p className="mb-4 text-sm text-rose-600">{anchorError}</p>}

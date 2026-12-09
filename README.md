@@ -92,6 +92,14 @@ c'est la première fois que ce chemin s'exécute réellement.
 
 > Le NPI fait exactement **10 chiffres** (regex `^\d{10}$` côté API). Un NPI à 13 chiffres renvoie « Cette personne n'existe pas ».
 
+## Mode démo sans ancrage
+
+Sans `BTC_WIF` configurée côté API, l'application reste pleinement utilisable
+(connexion, rôles, signature, hachage, vérification locale). L'interface indique
+simplement « Ancrage Bitcoin désactivé sur cette démo » et les dossiers restent
+non inscrits sur la blockchain. Pour activer l'ancrage, voir la section
+« Déployer la démo en ligne » et renseigner `BTC_WIF` (+ `ESPLORA_BASE`).
+
 ## Sécurité — à ne pas oublier
 
 - La clé `BTC_WIF` générée par `npm run wallet` est **testnet4 uniquement**.
