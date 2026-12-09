@@ -25,6 +25,25 @@ npm run dev
 
 Ouvrez l'URL affichée par le terminal 2 (en général http://localhost:5173).
 
+> Les connexions ont besoin de l'API sur le port 3001. Sans elle, l'interface
+> affiche « API injoignable » (le frontend seul ne peut pas authentifier).
+
+## Déployer la démo en ligne (Vercel + API séparée)
+
+Le frontend est un site statique Vite : **il ne contient pas le backend**. Une
+fois déployé sur Vercel sans configuration, il appelle `localhost:3001`, donc
+la machine du visiteur — d'où l'échec des connexions en ligne.
+
+1. Déployez le dossier `api/` sur un hébergeur Node (Render, Railway, Fly.io…) :
+   - build : `cd api && npm ci`
+   - start : `cd api && npm start`
+   - variables : `JWT_SECRET` (valeur aléatoire), `BTC_WIF` (seulement pour l'ancrage)
+2. Sur Vercel, ajoutez la variable d'environnement :
+   `VITE_API_URL = https://votre-api.exemple.com/api`
+3. Redéployez le frontend (Vite injecte la variable au build).
+
+En local, laissez `VITE_API_URL` vide pour garder `http://localhost:3001/api`.
+
 ## Financer le portefeuille testnet4
 
 `npm run wallet` affiche une adresse `tb1...`. Envoyez-lui des sats de test
@@ -66,9 +85,12 @@ c'est la première fois que ce chemin s'exécute réellement.
 
 ## Identifiants de démonstration
 
-- NPI citoyen : 1234567890123 (Akpé Agbossou)
+- NPI citoyen : **1234567890** (Akpé Agbossou) — 10 chiffres, puis le code OTP affiché à l'écran
+- Autres NPI de test : 9876543210 (Fatou Idrissou), 4567891234 (Comlan Dossou)
 - Code médecin : MED-2026-0091
 - Autorité : haute-autorite / M3diProof-2026
+
+> Le NPI fait exactement **10 chiffres** (regex `^\d{10}$` côté API). Un NPI à 13 chiffres renvoie « Cette personne n'existe pas ».
 
 ## Sécurité — à ne pas oublier
 

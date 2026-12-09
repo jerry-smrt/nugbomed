@@ -19,17 +19,24 @@ import {
   Link2,
 } from "lucide-react";
 
-const API_BASE = "http://localhost:3001/api";
+const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:3001/api").replace(/\/$/, "");
 
 async function apiFetch(pathname, { method = "GET", token, body } = {}) {
-  const res = await fetch(`${API_BASE}${pathname}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${pathname}`, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error(
+      "API injoignable. En local : lance `cd api && npm run dev`. En ligne : configure VITE_API_URL vers l'API déployée."
+    );
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "Erreur serveur.");
   return data;
